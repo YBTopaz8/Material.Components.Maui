@@ -75,7 +75,7 @@ internal partial class ChipDrawable(Chip view) : IDrawable, IDisposable
         if (view.HasCloseButton || view.ChipType == ChipType.Input)
         {
             var closeRect = new RectF(rect.Right - 24f * scale, rect.Center.Y - indicatorSize / 2f, indicatorSize, indicatorSize);
-            canvas.FillColor = view.IconColor.WithAlpha(view.ViewState is ViewState.Disabled ? 0.38f : 1f);
+            canvas.FillColor = view.IconColor?.WithAlpha(view.ViewState is ViewState.Disabled ? 0.38f : 1f);
             using var path = this.closePath.AsScaledPath(indicatorSize / 24f);
             path.Move(closeRect.X, closeRect.Y);
             canvas.FillPath(path);

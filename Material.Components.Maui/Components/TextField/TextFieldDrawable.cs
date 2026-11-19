@@ -221,7 +221,7 @@ internal class TextFieldDrawable(TextField view) : IDrawable
 
         var fontSize = 12f + (view.FontSize - 12f) * percent;
 
-        canvas.FontColor = view.LabelFontColor.MultiplyAlpha(
+        canvas.FontColor = view.LabelFontColor?.MultiplyAlpha(
             view.ViewState is ViewState.Disabled ? 0.38f : 1f
         );
 
