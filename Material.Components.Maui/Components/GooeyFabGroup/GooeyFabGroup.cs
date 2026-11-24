@@ -10,11 +10,14 @@ namespace Material.Components.Maui;
 
 
 [ContentProperty(nameof(SubFabs))]
-public partial class GooeyFabGroup : ContentView, IItemsSourceElement
+public partial class GooeyFabGroup : Grid, IItemsSourceElement
 {
     private readonly Grid _container;
     private readonly Grid _subFabContainer;
     private readonly ContentView _mainFabContainer;
+    private readonly Dictionary<View, object?> _itemDataMap = new();
+    private readonly HashSet<View> _wiredViews = new();
+    private int _animationVersion;
     public event EventHandler? Opened;
     public event EventHandler? Closed;
     public event EventHandler? Opening;
@@ -138,26 +141,55 @@ public partial class GooeyFabGroup : ContentView, IItemsSourceElement
 
     public GooeyFabGroup()
     {
-        this.SetDynamicResource(StyleProperty, "BottomRightGooeyFabStyle");
+        this.SetDynamicResource(property: StyleProperty, "BottomRightGooeyFabStyle");
+        this.InputTransparent = true;
+        this.CascadeInputTransparent = false;
 
-        _container = new Grid();
+        RowDefinitions.Add(new RowDefinition(0));
+        RowDefinitions.Add(new RowDefinition(GridLength.Auto));
+        RowDefinitions.Add(new RowDefinition(0));
 
-        // Sub-fabs go in the back
-        _subFabContainer = new Grid { HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center };
+        ColumnDefinitions.Add(new ColumnDefinition(0));
+        ColumnDefinitions.Add(new ColumnDefinition(GridLength.Auto));
+        ColumnDefinitions.Add(new ColumnDefinition(0));
 
-        // Main fab goes in the front
-        _mainFabContainer = new ContentView { HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center };
-
-        _container.Children.Add(_subFabContainer);
-        _container.Children.Add(_mainFabContainer);
-        this.Content = _container;
+        _mainFabContainer = new ContentView
+        {
+            HorizontalOptions = LayoutOptions.Center,
+            VerticalOptions = LayoutOptions.Center
+        };
+        Grid.SetRow(_mainFabContainer, 1);
+        Grid.SetColumn(_mainFabContainer, 1);
+        this.Children.Add(_mainFabContainer);
 
         SubFabs.CollectionChanged += OnSubFabsChanged;
 
-        // Auto-toggle when clicking the main FAB area
         var tapGesture = new TapGestureRecognizer();
-        tapGesture.Tapped += (s, e) => { this.IsOpen = !this.IsOpen; };
+        tapGesture.Tapped += (s, e) => 
+        { 
+            this.IsOpen = !this.IsOpen; 
+        };
+
         _mainFabContainer.GestureRecognizers.Add(tapGesture);
+
+        //_container = new Grid();
+
+        //// Sub-fabs go in the back
+        //_subFabContainer = new Grid { HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center };
+
+        //// Main fab goes in the front
+        //_mainFabContainer = new ContentView { HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center };
+
+        //_container.Children.Add(_subFabContainer);
+        //_container.Children.Add(_mainFabContainer);
+        //this.Content = _container;
+
+        //SubFabs.CollectionChanged += OnSubFabsChanged;
+
+        //// Auto-toggle when clicking the main FAB area
+        //var tapGesture = new TapGestureRecognizer();
+        //tapGesture.Tapped += (s, e) => { this.IsOpen = !this.IsOpen; };
+        //_mainFabContainer.GestureRecognizers.Add(tapGesture);
     }
 
     private void OnMainFabChanged(View newMainFab)
@@ -174,18 +206,32 @@ public partial class GooeyFabGroup : ContentView, IItemsSourceElement
         if (e.OldItems != null)
         {
             foreach (View item in e.OldItems)
-                _subFabContainer.Children.Remove(item);
+            {
+                this.Children.Remove(item);
+                _itemDataMap.Remove(item);
+            }
         }
 
         if (e.NewItems != null)
         {
             foreach (View item in e.NewItems)
             {
-                item.Opacity = 0; // Hide initially
+                item.Opacity = 0;
                 item.InputTransparent = true;
                 item.HorizontalOptions = LayoutOptions.Center;
                 item.VerticalOptions = LayoutOptions.Center;
-                _subFabContainer.Children.Add(item);
+
+                Grid.SetRow(item, 1);
+                Grid.SetColumn(item, 1);
+
+                // Keep SubFabs behind _mainFabContainer
+                int mainIndex = this.Children.IndexOf(_mainFabContainer);
+                this.Children.Insert(mainIndex >= 0 ? mainIndex : this.Children.Count, item);
+
+                if (_wiredViews.Add(item))
+                {
+                    WireUpSubItemClick(item);
+                }
             }
         }
     }
@@ -262,34 +308,34 @@ public partial class GooeyFabGroup : ContentView, IItemsSourceElement
 
                 if (visual != null)
                 {
-                    this.WireUpSubItemClick(visual, item);
+                    _itemDataMap[visual] = item;
                     this.SubFabs.Insert(index, visual);
                     index++;
+                    
                 }
             }
         }
     }
-    private void WireUpSubItemClick(View visual, object? rawItem)
+    private void WireUpSubItemClick(View visual)
     {
-        // If it's a TouchGraphicsView (Button, FAB, Chip, Card)
         if (visual is TouchGraphicsView tgv)
-        {
-            tgv.Clicked += (s, e) => HandleItemExecution(rawItem, visual);
-        }
-        // If it's a standard MAUI Button
+            tgv.Clicked += (s, e) => HandleItemExecution(visual);
         else if (visual is Microsoft.Maui.Controls.Button btn)
-        {
-            btn.Clicked += (s, e) => HandleItemExecution(rawItem, visual);
-        }
+            btn.Clicked += (s, e) => HandleItemExecution(visual);
         else
         {
             var tap = new TapGestureRecognizer();
-            tap.Tapped += (s, e) => HandleItemExecution(rawItem, visual);
+            tap.Tapped += (s, e) => HandleItemExecution(visual);
             visual.GestureRecognizers.Add(tap);
         }
     }
-    private void HandleItemExecution(object? rawItem, View visual)
+
+    private void HandleItemExecution(View visual)
     {
+        object? rawItem = _itemDataMap.TryGetValue(visual, out var mapped)
+            ? mapped
+            : visual.BindingContext;
+
         ItemClicked?.Invoke(this, new GooeyItemClickedEventArgs(rawItem, visual));
 
         if (ItemCommand?.CanExecute(rawItem) is true)
@@ -299,10 +345,86 @@ public partial class GooeyFabGroup : ContentView, IItemsSourceElement
             this.IsOpen = false;
     }
 
+    private (double X, double Y) GetTargetOffset(int index, int count, double totalArcRadians, double angleStep)
+    {
+        double linearOffset = (index + 1) * (this.Distance + this.ItemSpacing);
+
+        switch (Placement)
+        {
+            case GooeyPlacement.Up: return (0, -linearOffset);
+            case GooeyPlacement.Down: return (0, linearOffset);
+            case GooeyPlacement.Left: return (-linearOffset, 0);
+            case GooeyPlacement.Right: return (linearOffset, 0);
+            default:
+                double angle = count > 1 ? index * angleStep : (totalArcRadians / 2.0);
+                double rawX = this.Distance * Math.Cos(angle);
+                double rawY = this.Distance * Math.Sin(angle);
+
+                return Placement switch
+                {
+                    GooeyPlacement.TopLeft => (-rawX, -rawY),
+                    GooeyPlacement.TopRight => (rawX, -rawY),
+                    GooeyPlacement.BottomLeft => (-rawX, rawY),
+                    GooeyPlacement.BottomRight => (rawX, rawY),
+                    _ => (0, 0)
+                };
+        }
+    }
+
+    private void UpdateHitBounds(double reachLeft, double reachRight, double reachTop, double reachBottom)
+    {
+        switch (HorizontalOptions.Alignment)
+        {
+            case LayoutAlignment.End:
+                ColumnDefinitions[0].Width = reachLeft;
+                ColumnDefinitions[2].Width = 0;
+                break;
+            case LayoutAlignment.Start:
+                ColumnDefinitions[0].Width = 0;
+                ColumnDefinitions[2].Width = reachRight;
+                break;
+            case LayoutAlignment.Center:
+                double symH = Math.Max(reachLeft, reachRight);
+                ColumnDefinitions[0].Width = symH;
+                ColumnDefinitions[2].Width = symH;
+                break;
+            case LayoutAlignment.Fill:
+                ColumnDefinitions[0].Width = GridLength.Star;
+                ColumnDefinitions[2].Width = GridLength.Star;
+                break;
+        }
+
+        switch (VerticalOptions.Alignment)
+        {
+            case LayoutAlignment.End:
+                RowDefinitions[0].Height = reachTop;
+                RowDefinitions[2].Height = 0;
+                break;
+            case LayoutAlignment.Start:
+                RowDefinitions[0].Height = 0;
+                RowDefinitions[2].Height = reachBottom;
+                break;
+            case LayoutAlignment.Center:
+                double symV = Math.Max(reachTop, reachBottom);
+                RowDefinitions[0].Height = symV;
+                RowDefinitions[2].Height = symV;
+                break;
+            case LayoutAlignment.Fill:
+                RowDefinitions[0].Height = GridLength.Star;
+                RowDefinitions[2].Height = GridLength.Star;
+                break;
+        }
+    }
+
     private async void AnimateSubFabsAsync(bool isOpen)
     {
+        int version = ++_animationVersion;
         int count = SubFabs.Count;
-        if (count == 0) return;
+        if (count == 0)
+        {
+            if (!isOpen) UpdateHitBounds(0, 0, 0, 0);
+            return;
+        }
 
         if (isOpen) Opening?.Invoke(this, EventArgs.Empty);
         else Closing?.Invoke(this, EventArgs.Empty);
@@ -312,9 +434,23 @@ public partial class GooeyFabGroup : ContentView, IItemsSourceElement
             _ = this.MainFab.RotateToAsync(isOpen ? 45 : 0, 250, Easing.CubicOut);
         }
 
-        // Convert ArcAngle (e.g. 90 or 120 deg) to Radians
         double totalArcRadians = Math.PI * (this.ArcAngle / 180.0);
         double angleStep = count > 1 ? totalArcRadians / (count - 1) : 0;
+
+        // Expand hit-testing bounds BEFORE animating open
+        if (isOpen)
+        {
+            double reachLeft = 0, reachRight = 0, reachTop = 0, reachBottom = 0;
+            for (int i = 0; i < count; i++)
+            {
+                var (tx, ty) = GetTargetOffset(i, count, totalArcRadians, angleStep);
+                reachLeft = Math.Max(reachLeft, -tx);
+                reachRight = Math.Max(reachRight, tx);
+                reachTop = Math.Max(reachTop, -ty);
+                reachBottom = Math.Max(reachBottom, ty);
+            }
+            UpdateHitBounds(reachLeft, reachRight, reachTop, reachBottom);
+        }
 
         var tasks = new List<Task>();
 
@@ -326,66 +462,35 @@ public partial class GooeyFabGroup : ContentView, IItemsSourceElement
             if (isOpen)
             {
                 child.InputTransparent = false;
-
-                double targetX = 0;
-                double targetY = 0;
-
-                // 1. Linear Directions (Using Distance + ItemSpacing!)
-                double linearOffset = (i + 1) * (this.Distance + this.ItemSpacing);
-
-                switch (Placement)
-                {
-                    case GooeyPlacement.Up:
-                        targetX = 0; targetY = -linearOffset; break;
-                    case GooeyPlacement.Down:
-                        targetX = 0; targetY = linearOffset; break;
-                    case GooeyPlacement.Left:
-                        targetX = -linearOffset; targetY = 0; break;
-                    case GooeyPlacement.Right:
-                        targetX = linearOffset; targetY = 0; break;
-
-                    // 2. Arc / Fan Placement
-                    default:
-                        double angle = count > 1 ? i * angleStep : (totalArcRadians / 2.0);
-                        double rawX = this.Distance * Math.Cos(angle);
-                        double rawY = this.Distance * Math.Sin(angle);
-
-                        switch (Placement)
-                        {
-                            case GooeyPlacement.TopLeft:
-                                targetX = -rawX; targetY = -rawY; break;
-                            case GooeyPlacement.TopRight:
-                                targetX = rawX; targetY = -rawY; break;
-                            case GooeyPlacement.BottomLeft:
-                                targetX = -rawX; targetY = rawY; break;
-                            case GooeyPlacement.BottomRight:
-                                targetX = rawX; targetY = rawY; break;
-                        }
-                        break;
-                }
-
+                var (targetX, targetY) = GetTargetOffset(i, count, totalArcRadians, angleStep);
                 int delay = i * 25;
-                tasks.Add(Task.Run(async () =>
-                {
-                    if (delay > 0) await Task.Delay(delay);
-                    await MainThread.InvokeOnMainThreadAsync(async () =>
-                    {
-                        _ = child.FadeToAsync(1, 180);
-                        await child.TranslateToAsync(targetX, targetY, 450, Easing.SpringOut);
-                    });
-                }));
+
+                tasks.Add(AnimateOpenChildAsync(child, targetX, targetY, delay));
             }
             else
             {
                 child.InputTransparent = true;
-                tasks.Add(child.FadeToAsync(0, 150));
-                tasks.Add(child.TranslateToAsync(0, 0, 200, Easing.CubicInOut));
+                tasks.Add(child.FadeToAsync(0, 250));
+                tasks.Add(child.TranslateToAsync(0, 0, 300, Easing.SpringIn));
             }
         }
 
         await Task.WhenAll(tasks);
 
+        // Collapse bounds AFTER closing animation finishes (if not re-opened mid-flight)
+        if (!isOpen && version == _animationVersion)
+        {
+            UpdateHitBounds(0, 0, 0, 0);
+        }
+
         if (isOpen) Opened?.Invoke(this, EventArgs.Empty);
         else Closed?.Invoke(this, EventArgs.Empty);
+    }
+
+    private static async Task AnimateOpenChildAsync(View child, double targetX, double targetY, int delay)
+    {
+        if (delay > 0) await Task.Delay(delay);
+        _ = child.FadeToAsync(1, 180);
+        await child.TranslateToAsync(targetX, targetY, 450, Easing.SpringOut);
     }
 }

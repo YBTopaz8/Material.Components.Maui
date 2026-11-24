@@ -83,15 +83,18 @@ internal static class CanvasExtension
         if (element.IconPath == null)
             return;
 
-        canvas.FillColor = element.IconColor.WithAlpha(
+        canvas.FillColor = element.IconColor?.WithAlpha(
             element.ViewState is ViewState.Disabled ? 0.38f : 1f
         );
 
-        using var path = element.IconPath.AsScaledPath(defaultSize / 24f * scale);
+        using var path = element.IconPath?.AsScaledPath(defaultSize / 24f * scale);
         var sx = rect.Center.X - defaultSize / 2 * scale;
         var sy = rect.Center.Y - defaultSize / 2 * scale;
-        path.Move(sx, sy);
-        canvas.FillPath(path);
+        path?.Move(sx, sy);
+        if (path is not null)
+        {
+            canvas.FillPath(path);
+        }
     }
 
     internal static void DrawOutline(this ICanvas canvas, IOutlineElement element, RectF rect)

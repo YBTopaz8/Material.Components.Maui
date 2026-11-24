@@ -190,6 +190,10 @@ internal static class IEditableElementExtension
         };
 
         var device = CanvasDevice.GetSharedDevice();
+        if(string.IsNullOrEmpty(text))
+        {
+            text = string.Empty;
+        }
         var textLayout = new CanvasTextLayout(device, text, format, maxWidth, 0f)
         {
             HorizontalAlignment = element.TextAlignment == TextAlignment.End ? CanvasHorizontalAlignment.Right : element.TextAlignment == TextAlignment.Center ? CanvasHorizontalAlignment.Center : CanvasHorizontalAlignment.Left,

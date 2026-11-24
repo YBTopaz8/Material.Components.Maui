@@ -87,6 +87,15 @@ public partial class ContextMenu
         get => (MenuPlacement)GetValue(PlacementProperty);
         set => SetValue(PlacementProperty, value);
     }
+
+    public static readonly BindableProperty DisplayMemberPathProperty = BindableProperty.Create(
+        nameof(DisplayMemberPath), typeof(string), typeof(ComboBox));
+
+    public string DisplayMemberPath
+    {
+        get => (string)GetValue(DisplayMemberPathProperty);
+        set => SetValue(DisplayMemberPathProperty, value);
+    }
     public IList ItemsSource
     {
         get => (IList)this.GetValue(ItemsSourceProperty);
@@ -189,9 +198,22 @@ public partial class ContextMenu
             var index = e.NewStartingIndex;
             foreach (var item in e.NewItems)
             {
+                string displayText = string.Empty;
+                if (item != null)
+                {
+                    if (!string.IsNullOrEmpty(this.DisplayMemberPath))
+                    {
+                        var prop = item.GetType().GetProperty(this.DisplayMemberPath);
+                        displayText = prop?.GetValue(item)?.ToString() ?? item.ToString() ?? string.Empty;
+                    }
+                    else
+                    {
+                        displayText = item.ToString() ?? string.Empty;
+                    }
+                }
                 var menuItem = new MenuItem
                 {
-                    Text = item?.ToString() ?? string.Empty,
+                    Text = displayText,
                     Value = item,
 
                     FontColor = this.MenuFontColor ?? Colors.Red,

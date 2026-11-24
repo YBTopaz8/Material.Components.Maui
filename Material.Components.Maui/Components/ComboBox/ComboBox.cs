@@ -249,7 +249,7 @@ public partial class ComboBox
         if (e.NewItems != null)
         {
             var index = e.NewStartingIndex;
-            foreach (var item in e.NewItems) // <-- 'var' instead of 'string'
+            foreach (var item in e.NewItems)
             {
                 string displayText = string.Empty;
 
@@ -412,6 +412,8 @@ public partial class ComboBox
         this.StartLabelTextAnimation();
         this.menu.Show(this);
 
+        Debug.WriteLine(this.Width);
+        Debug.WriteLine(this.menu.Width);
 
         this.DropDownOpened?.Invoke(this, EventArgs.Empty);
     }
