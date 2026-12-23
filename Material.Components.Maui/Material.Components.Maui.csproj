@@ -60,14 +60,11 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<ProjectReference Include="..\..\..\MaterialColorUtilities\MaterialColorUtilities\MaterialColorUtilities.csproj"
-						  PrivateAssets="all" />
+		
+		<ProjectReference Include="..\..\YBTopaz8\MaterialColorUtilities\MaterialColorUtilities\MaterialColorUtilities.csproj" PrivateAssets="all"/>
 
 		<!-- Optional: only needed if consumer apps also use [SchemeGenerator] attributes directly -->
-		<None Include="..\..\..\MaterialColorUtilities\MaterialColorUtilities.SourceGenerators\bin\$(Configuration)\netstandard2.0\MaterialColorUtilities.SourceGenerators.dll"
-			  PackagePath="analyzers\dotnet\roslyn4.0\cs"
-			  Pack="true"
-			  Visible="false" />
+		<None Include="..\..\..\MaterialColorUtilities\MaterialColorUtilities.SourceGenerators\bin\$(Configuration)\netstandard2.0\MaterialColorUtilities.SourceGenerators.dll" PackagePath="analyzers\dotnet\roslyn4.0\cs" Pack="true" Visible="false" />
 	</ItemGroup>
 	
 
@@ -216,7 +213,7 @@
 
 	<Target Name="CopyProjectReferencesToPackage" DependsOnTargets="ResolveReferences">
 		<ItemGroup>
-			<BuildOutputInPackage Include="@(ReferenceCopyLocalPaths->WithMetadataValue('ReferenceSourceTarget', 'ProjectReference'))" />
+			<BuildOutputInPackage Include="@(ReferenceCopyLocalPaths-&gt;WithMetadataValue('ReferenceSourceTarget', 'ProjectReference'))" />
 		</ItemGroup>
 	</Target>
 </Project>
