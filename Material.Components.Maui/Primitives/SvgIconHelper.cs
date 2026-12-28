@@ -11,7 +11,7 @@ public static class SvgIconHelper
 
     /// <summary>
     /// Synchronously loads SVG path data from Resources/Raw (e.g. "addcircle.svg" or "Icons/addcircle.svg").
-    /// Safe for XAML MarkupExtensions on Windows & Android without UI-thread deadlocks.
+    /// Safe for XAML MarkupExtensions on Windows and Android without UI-thread deadlocks.
     /// </summary>
     public static string GetPathData(string fileName)
     {

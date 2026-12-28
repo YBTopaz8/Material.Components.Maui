@@ -412,8 +412,7 @@ public partial class ComboBox
         this.StartLabelTextAnimation();
         this.menu.Show(this);
 
-        Debug.WriteLine(this.Width);
-        Debug.WriteLine(this.menu.Width);
+        
 
         this.DropDownOpened?.Invoke(this, EventArgs.Empty);
     }

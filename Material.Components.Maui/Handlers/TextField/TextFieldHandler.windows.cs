@@ -70,7 +70,7 @@ public partial class TextFieldHandler : ViewHandler<TextField, PlatformTextField
         }
         catch (Exception ex)
         {
-            Debug.WriteLine(ex.Message);
+            
         }
     }
 

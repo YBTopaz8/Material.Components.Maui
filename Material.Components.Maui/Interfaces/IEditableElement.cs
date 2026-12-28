@@ -12,7 +12,7 @@ public interface IEditableElement : IElement
 
     public static readonly BindableProperty TextProperty = BindableProperty.Create(
        nameof(Text), typeof(string), typeof(IEditableElement), default(string),
-       defaultBindingMode: BindingMode.TwoWay, // <--- CRITICAL FOR MVVM
+       defaultBindingMode: BindingMode.TwoWay, 
        propertyChanged: (bo, ov, nv) => ((IElement)bo).InvalidateMeasure(),
        coerceValue: (bo, val) =>
        {

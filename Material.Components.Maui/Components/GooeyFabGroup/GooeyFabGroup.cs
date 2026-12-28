@@ -12,8 +12,7 @@ namespace Material.Components.Maui;
 [ContentProperty(nameof(SubFabs))]
 public partial class GooeyFabGroup : Grid, IItemsSourceElement
 {
-    private readonly Grid _container;
-    private readonly Grid _subFabContainer;
+
     private readonly ContentView _mainFabContainer;
     private readonly Dictionary<View, object?> _itemDataMap = new();
     private readonly HashSet<View> _wiredViews = new();

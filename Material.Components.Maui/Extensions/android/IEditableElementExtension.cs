@@ -305,7 +305,7 @@ internal static class IEditableElementExtension
     ) where TElement : IEditableElement
     {
         var safeText = element.Text ?? string.Empty;
-        var text = element.InputType is InputType.Password ? new string('•', safeText.Length) : safeText;
+        var text = element.InputType is Primitives.InputType.Password ? new string('•', safeText.Length) : safeText;
 
         text ??= string.Empty;
         var density = Android.App.Application.Context.Resources!.DisplayMetrics!.Density;
